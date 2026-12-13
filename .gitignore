@@ -1,0 +1,8 @@
+*.iml
+.gradle/
+.idea/
+.cxx/
+build/
+local.properties
+captures/
+app/src/main/cpp/stable-diffusion.cpp/
