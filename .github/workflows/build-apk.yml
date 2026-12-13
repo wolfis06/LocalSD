@@ -1,0 +1,49 @@
+name: APK derle
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      arm_arch:
+        description: "ggml ARM mimarisi (bos birak = guvenli varsayilan)"
+        required: false
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: stable-diffusion.cpp indir
+        run: sh scripts/fetch_sd.sh
+
+      - name: Android NDK ve CMake kur
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "ndk;26.1.10909125" "cmake;3.22.1" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: APK derle
+        run: gradle :app:assembleRelease --no-daemon --stacktrace "-PARM_ARCH=${{ inputs.arm_arch }}"
+
+      - name: APK'yi yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalSD-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
